@@ -476,7 +476,6 @@ export const DEFAULT_CWL_RULES = [
   "No sign-up needed. The lineup comes straight from the game.",
   CWL_RANKING_RULE,
   "Use your attack every war day you're in the lineup. A missed attack can cost your spot next season.",
-  "Attack your mirror (the same map number) unless an admin tells you otherwise.",
   "Go for 3 stars. If that's unlikely, make sure of 2 stars.",
   "Don't have all your heroes upgrading during CWL week.",
   "Bonus medals go to players with the most stars and no missed attacks.",
