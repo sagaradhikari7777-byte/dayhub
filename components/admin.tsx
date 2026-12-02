@@ -288,8 +288,9 @@ function NewEvent({
       ) : (
         <label className="field">
           <span>
-            CWL season. No sign-up needed: this is created automatically when
-            CWL starts. Create it early only to set the prize and rules.
+            CWL season. Created early, players can sign up with the days they
+            can play until CWL starts. Then everything fills in from the game.
+            (Without this, the season appears by itself once CWL starts.)
           </span>
           <input
             className="input"
@@ -324,6 +325,12 @@ function nextSeason() {
 type EventAdmin = (body: object) => Promise<boolean>;
 type Notify = Actions["notify"];
 
+const lines = (text: string) =>
+  text
+    .split("\n")
+    .map((r) => r.trim())
+    .filter(Boolean);
+
 function EventSettings({
   event: t,
   admin,
@@ -338,6 +345,8 @@ function EventSettings({
     description: t.description,
     startsAt: t.startsAt ?? "",
     prize: t.prize,
+    prizes: (t.prizes ?? []).join("\n"),
+    sponsor: t.sponsor ?? "",
     maxPlayers: String(t.maxPlayers),
     rules: t.rules.join("\n"),
   });
@@ -356,6 +365,8 @@ function EventSettings({
       t.description,
       t.startsAt,
       t.prize,
+      (t.prizes ?? []).join("\n"),
+      t.sponsor,
       t.maxPlayers,
       t.rules.join("\n"),
     ],
@@ -383,11 +394,10 @@ function EventSettings({
               description: form.description,
               startsAt: form.startsAt || null,
               prize: form.prize,
+              prizes: lines(form.prizes),
+              sponsor: form.sponsor.trim(),
               maxPlayers: Number(form.maxPlayers),
-              rules: form.rules
-                .split("\n")
-                .map((r) => r.trim())
-                .filter(Boolean),
+              rules: lines(form.rules),
             })
           ) {
             setDirty(false);
@@ -432,6 +442,26 @@ function EventSettings({
             maxLength={80}
             value={form.prize}
             onChange={(e) => set({ prize: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          <span>Sponsored by</span>
+          <input
+            className="input"
+            placeholder="Optional"
+            maxLength={40}
+            value={form.sponsor}
+            onChange={(e) => set({ sponsor: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          <span>Prize for each place (one per line, 1st first)</span>
+          <textarea
+            className="input"
+            rows={3}
+            placeholder={"e.g.\n1000rs\n600rs"}
+            value={form.prizes}
+            onChange={(e) => set({ prizes: e.target.value })}
           />
         </label>
         {t.kind === "knockout" && (
@@ -482,7 +512,7 @@ function EventSettings({
           )}
         </div>
       )}
-      {t.kind !== "cwl" && (
+      {(t.kind !== "cwl" || !t.cwl?.snapshot) && (
         <label className="toggle">
           <input
             type="checkbox"
@@ -493,7 +523,11 @@ function EventSettings({
             }
           />
           <span className="toggle-track" aria-hidden />
-          <span>Registration open to players</span>
+          <span>
+            {t.kind === "cwl"
+              ? "Sign-ups open to players (until CWL starts)"
+              : "Registration open to players"}
+          </span>
         </label>
       )}
     </section>

@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { DEFAULT_CWL_RULES, seasonLabel } from "./cwl";
+import { CWL_SIGNUP_RULES, DEFAULT_CWL_RULES, seasonLabel } from "./cwl";
 import { DEFAULT_TEAM_RULES, newTeamsInfo } from "./teams";
 import type { Hub, Tournament } from "./types";
 
@@ -65,17 +65,20 @@ export function newTeamsEvent(name: string): Tournament {
   };
 }
 
-export function newCwlEvent(season: string): Tournament {
+// `signUps`: set up by an admin before the season, so players can sign up
+// with the days they can play until the league starts. Otherwise the sync
+// found the season already running and the lineup comes from the game.
+export function newCwlEvent(season: string, signUps = false): Tournament {
   return {
     ...newEvent(`CWL · ${seasonLabel(season)}`, `cwl-${season}`),
     kind: "cwl",
-    description:
-      "Clan War League. Most stars across the season wins. Everything updates automatically from the game.",
+    description: signUps
+      ? "Clan War League. Sign up with the days you can play. Most stars across the season wins, and everything updates automatically from the game."
+      : "Clan War League. Most stars across the season wins. Everything updates automatically from the game.",
     format: 1,
-    // The lineup comes from the game, so nobody signs up.
-    registrationOpen: false,
+    registrationOpen: signUps,
     maxPlayers: 50,
-    rules: DEFAULT_CWL_RULES,
+    rules: signUps ? CWL_SIGNUP_RULES : DEFAULT_CWL_RULES,
     cwl: { season, snapshot: null, syncedAt: null },
   };
 }

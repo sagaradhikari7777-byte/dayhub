@@ -5,6 +5,7 @@ import {
   NotVerifiedError,
   registration,
   resolvePlayer,
+  signUpDays,
 } from "@/lib/registration";
 import { publicState } from "@/lib/state";
 import { readHub, updateHub } from "@/lib/storage";
@@ -58,7 +59,9 @@ export async function POST(request: Request) {
       clanTag,
     );
     const hub = await updateHub((h) => {
-      addPlayer(findEvent(h, parsed.data.eventId), player, Boolean(admin));
+      const event = findEvent(h, parsed.data.eventId);
+      const days = event.kind === "cwl" ? signUpDays(parsed.data.days) : null;
+      addPlayer(event, days ? { ...player, days } : player, Boolean(admin));
       return h;
     });
     return NextResponse.json({ ...(await publicState(hub)), player });

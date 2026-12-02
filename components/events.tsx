@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Crown,
   Gift,
+  HandCoins,
   Trophy,
   Users,
 } from "lucide-react";
@@ -31,11 +32,23 @@ export function StatusPill({ event }: { event: Tournament }) {
   return (
     <span className={`pill ${status}`}>
       <span className="dot" />
-      {event.kind === "cwl" && !event.cwl?.snapshot
+      {event.kind === "cwl" && !event.cwl?.snapshot && !event.registrationOpen
         ? "Starts with CWL"
         : statusLabel[status]}
     </span>
   );
+}
+
+// A CWL season set up for sign-ups that hasn't started yet.
+export const cwlSignUps = (event: Tournament) =>
+  event.kind === "cwl" && !event.cwl?.snapshot;
+
+function Sponsor({ event }: { event: Tournament }) {
+  return event.sponsor ? (
+    <span>
+      <HandCoins size={15} /> Sponsored by {event.sponsor}
+    </span>
+  ) : null;
 }
 
 function cwlPlaceText(event: Tournament, clanTag: string) {
@@ -87,15 +100,23 @@ export function EventCard({
             <Gift size={15} /> {event.prize}
           </span>
         )}
+        <Sponsor event={event} />
         {event.kind === "knockout" && (
           <span>
             <Users size={15} /> {event.players.length}/{event.maxPlayers}
           </span>
         )}
+        {cwlSignUps(event) && event.players.length > 0 && (
+          <span>
+            <Users size={15} /> {event.players.length} signed up
+          </span>
+        )}
       </div>
-      {event.kind === "cwl" && !event.cwl?.snapshot ? (
+      {cwlSignUps(event) ? (
         <span className="muted small">
-          Fills in automatically when CWL starts. No sign-up needed.
+          {event.registrationOpen
+            ? "Sign up with the days you can play. Fills in automatically when CWL starts."
+            : "Fills in automatically when CWL starts. No sign-up needed."}
         </span>
       ) : event.cwl?.snapshot ? (
         <>
@@ -125,7 +146,9 @@ export function EventCard({
         {event.kind === "cwl"
           ? status === "live"
             ? "Follow the star race →"
-            : "View →"
+            : status === "open"
+              ? "Sign up →"
+              : "View →"
           : status === "open"
             ? "Register →"
             : status === "live"
@@ -215,7 +238,7 @@ export function EventPage(props: EventActions & { tab: EventTab | null }) {
   const status = eventStatus(event);
   const date = formatDate(event.startsAt);
   const canRegister =
-    event.kind !== "cwl" &&
+    (event.kind !== "cwl" || cwlSignUps(event)) &&
     status === "open" &&
     event.players.length < event.maxPlayers;
   return (
@@ -241,11 +264,16 @@ export function EventPage(props: EventActions & { tab: EventTab | null }) {
               <Gift size={15} /> {event.prize}
             </span>
           )}
+          <Sponsor event={event} />
           {cwl && event.cwl?.snapshot ? (
             <span>
               <Trophy size={15} /> {cwlPlaceText(event, state.hub.clanTag)}
             </span>
-          ) : cwl ? null : (
+          ) : cwl ? (
+            <span>
+              <Users size={15} /> {event.players.length} signed up
+            </span>
+          ) : (
             <span>
               <Users size={15} /> {event.players.length} of {event.maxPlayers}{" "}
               players
@@ -254,7 +282,7 @@ export function EventPage(props: EventActions & { tab: EventTab | null }) {
         </div>
         {canRegister && (
           <a className="btn primary" href={`#register/${event.id}`}>
-            Register for this event
+            {cwl ? "Sign up for CWL" : "Register for this event"}
           </a>
         )}
       </section>
@@ -275,6 +303,8 @@ export function EventPage(props: EventActions & { tab: EventTab | null }) {
         <CwlView
           event={event}
           clanTag={state.hub.clanTag}
+          isAdmin={Boolean(state.admin)}
+          remove={(tag) => props.admin({ type: "removePlayer", tag })}
           tab={
             tab === "rounds" || tab === "players" || tab === "rules"
               ? tab

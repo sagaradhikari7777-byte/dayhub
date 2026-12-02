@@ -472,8 +472,7 @@ export function starLeader(s: CwlSnapshot, ourTag: string) {
 export const CWL_RANKING_RULE =
   "Prizes go to the top of the star race. Places are decided in this order: 1) most stars across the whole CWL, 2) fewest stars given up on defense (the best attack on your base in each war), 3) fastest 3-star attack. Players level on all three share the place.";
 
-export const DEFAULT_CWL_RULES = [
-  "No sign-up needed. The lineup comes straight from the game.",
+const CWL_PLAY_RULES = [
   CWL_RANKING_RULE,
   "Use your attack every war day you're in the lineup. A missed attack can cost your spot next season.",
   "Attack your mirror (the same map number) unless an admin tells you otherwise.",
@@ -481,4 +480,16 @@ export const DEFAULT_CWL_RULES = [
   "Don't have all your heroes upgrading during CWL week.",
   "Bonus medals go to players with the most stars and no missed attacks.",
   "Admins set the lineup each day. Their decisions are final.",
+];
+
+// A season the sync found already running: the lineup comes from the game.
+export const DEFAULT_CWL_RULES = [
+  "No sign-up needed. The lineup comes straight from the game.",
+  ...CWL_PLAY_RULES,
+];
+
+// A season an admin set up ahead of time, open for sign-ups.
+export const CWL_SIGNUP_RULES = [
+  "Sign up here before CWL starts: pick your account and the war days you can play. The lineup is picked from the sign-ups.",
+  ...CWL_PLAY_RULES,
 ];

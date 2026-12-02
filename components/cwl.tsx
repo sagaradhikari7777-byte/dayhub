@@ -1,6 +1,16 @@
 "use client";
 
-import { Clock, Crown, Lock, ScrollText, Shield, Swords } from "lucide-react";
+import {
+  BadgeCheck,
+  Clock,
+  Crown,
+  Gift,
+  Lock,
+  ScrollText,
+  Shield,
+  Swords,
+  Trash2,
+} from "lucide-react";
 import { useMemo } from "react";
 import {
   ourWars,
@@ -13,7 +23,7 @@ import {
   type CwlSnapshot,
   type CwlWar,
 } from "@/lib/cwl";
-import type { Tournament } from "@/lib/types";
+import type { Player, Tournament } from "@/lib/types";
 import { formatTime } from "./api";
 import { TownHall } from "./register";
 
@@ -23,34 +33,198 @@ export function CwlView({
   event,
   clanTag,
   tab,
+  isAdmin,
+  remove,
 }: {
   event: Tournament;
   clanTag: string;
   tab: CwlTab;
+  isAdmin: boolean;
+  remove: (tag: string) => void;
 }) {
   const snapshot = event.cwl?.snapshot ?? null;
   if (tab === "rules") return <EventRules rules={event.rules} />;
   if (!snapshot)
-    return (
+    return tab === "players" ? (
+      <SignUps event={event} isAdmin={isAdmin} remove={remove} />
+    ) : (
       <div className="stack">
         <section className="panel notice">
           <h2>Waiting for CWL to start</h2>
           <p className="muted">
-            No sign-up needed. When the season starts, the star race, league
-            table, every war and every attack appear here automatically.
+            {event.registrationOpen
+              ? "Sign up with your account and the war days you can play. The lineup is picked from the sign-ups. "
+              : "No sign-up needed. "}
+            When the season starts, the star race, league table, every war and
+            every attack appear here automatically.
           </p>
         </section>
+        <Prizes event={event} />
+        {event.players.length > 0 && (
+          <a className="link small" href={`#event/${event.id}/players`}>
+            See who has signed up ({event.players.length}) →
+          </a>
+        )}
       </div>
     );
   if (tab === "rounds") return <Rounds snapshot={snapshot} clanTag={clanTag} />;
   if (tab === "players")
-    return <CwlPlayers snapshot={snapshot} clanTag={clanTag} />;
+    return (
+      <CwlPlayers
+        snapshot={snapshot}
+        clanTag={clanTag}
+        prizes={event.prizes ?? []}
+      />
+    );
   return (
     <Overview
+      event={event}
       snapshot={snapshot}
       clanTag={clanTag}
       syncedAt={event.cwl?.syncedAt ?? null}
     />
+  );
+}
+
+function ordinal(n: number) {
+  const ends = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (ends[(v - 20) % 10] ?? ends[v] ?? ends[0]);
+}
+
+// The prize for each place, with who holds it once the star race has begun.
+function Prizes({
+  event,
+  snapshot,
+  clanTag,
+}: {
+  event: Tournament;
+  snapshot?: CwlSnapshot;
+  clanTag?: string;
+}) {
+  const prizes = event.prizes ?? [];
+  const rows = useMemo(
+    () =>
+      snapshot && clanTag
+        ? playerRecords(snapshot, clanTag).filter((r) => r.stars > 0)
+        : [],
+    [snapshot, clanTag],
+  );
+  if (!prizes.length) return null;
+  const final = snapshot ? seasonFinal(snapshot) : false;
+  return (
+    <section className="panel prize-table">
+      <div className="row-between">
+        <h2 className="display">
+          <Gift size={20} /> Prizes
+        </h2>
+        {event.prize && <span className="chip gold">{event.prize}</span>}
+      </div>
+      <ol>
+        {prizes.map((prize, i) => (
+          <li key={i} className={i < 3 ? `top-${i + 1}` : ""}>
+            <span className="lb-rank">{i + 1}</span>
+            <span className="row-main">
+              <strong>{ordinal(i + 1)} place</strong>
+              {rows[i] && (
+                <span className="muted small">
+                  {final ? "Won by" : "Now"}: {rows[i].name} · {rows[i].stars}★
+                </span>
+              )}
+            </span>
+            <strong className="prize-amount">{prize}</strong>
+          </li>
+        ))}
+      </ol>
+      <span className="muted small">
+        Places follow the star race{event.sponsor ? "" : "."}
+        {event.sponsor ? `. Sponsored by ${event.sponsor}.` : ""}
+      </span>
+    </section>
+  );
+}
+
+const DAYS = [1, 2, 3, 4, 5, 6, 7];
+
+function daysText(p: Player) {
+  if (!p.days) return "All 7 days";
+  return `Day ${p.days.join(", ")}`;
+}
+
+// Who signed up for a season that hasn't started, with the days they can play.
+function SignUps({
+  event,
+  isAdmin,
+  remove,
+}: {
+  event: Tournament;
+  isAdmin: boolean;
+  remove: (tag: string) => void;
+}) {
+  const players = event.players;
+  // How many can play each war day: helps whoever picks the lineup.
+  const perDay = DAYS.map(
+    (d) => players.filter((p) => !p.days || p.days.includes(d)).length,
+  );
+  return (
+    <section className="stack">
+      <h2 className="display">Signed up</h2>
+      {players.length > 0 && (
+        <div className="panel day-counts">
+          <span className="muted small">Available each war day</span>
+          <div className="day-grid">
+            {perDay.map((n, i) => (
+              <div key={i} className="day-count">
+                <strong>{n}</strong>
+                <span className="muted small">Day {i + 1}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="panel">
+        {!players.length ? (
+          <p className="muted">
+            {event.registrationOpen
+              ? "Nobody has signed up yet."
+              : "Sign-ups aren't open for this season."}
+          </p>
+        ) : (
+          <ol className="list">
+            {players.map((p) => (
+              <li key={p.tag} className="row">
+                <TownHall level={p.townHallLevel} />
+                <div className="row-main">
+                  <strong>
+                    {p.name}
+                    {p.verified && (
+                      <span className="verified" title="Owner verified">
+                        <BadgeCheck size={15} />
+                      </span>
+                    )}
+                  </strong>
+                  <span className="muted small">
+                    {daysText(p)} · {p.tag}
+                  </span>
+                </div>
+                {isAdmin && (
+                  <button
+                    className="icon-btn"
+                    aria-label={`Remove ${p.name}`}
+                    onClick={() => {
+                      if (confirm(`Remove ${p.name} from the sign-ups?`))
+                        remove(p.tag);
+                    }}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -107,10 +281,12 @@ function countdown(iso: string | null, verb: string) {
 }
 
 function Overview({
+  event,
   snapshot: s,
   clanTag,
   syncedAt,
 }: {
+  event: Tournament;
   snapshot: CwlSnapshot;
   clanTag: string;
   syncedAt: string | null;
@@ -130,6 +306,7 @@ function Overview({
         </span>
       </div>
       <StarRace snapshot={s} clanTag={clanTag} />
+      <Prizes event={event} snapshot={s} clanTag={clanTag} />
       {us && (
         <div className="stat-tiles four">
           <div className="panel stat-tile">
@@ -448,9 +625,11 @@ const tieNote = {
 function CwlPlayers({
   snapshot: s,
   clanTag,
+  prizes,
 }: {
   snapshot: CwlSnapshot;
   clanTag: string;
+  prizes: string[];
 }) {
   const rows = useMemo(() => playerRecords(s, clanTag), [s, clanTag]);
   const roster = s.clans.find((c) => c.tag === clanTag)?.roster.length ?? 0;
@@ -526,7 +705,7 @@ function CwlPlayers({
             Avg %
           </span>
         </div>
-        {rows.map((r) => (
+        {rows.map((r, i) => (
           <div
             key={r.tag}
             className={`lb-row cwl-player${r.rank <= 3 ? ` top-${r.rank}` : ""}`}
@@ -556,6 +735,11 @@ function CwlPlayers({
                 )}
                 {duplicated.has(r.name) && (
                   <span className="faint small">{r.tag}</span>
+                )}
+                {prizes[i] && r.stars > 0 && (
+                  <span className="prize-note">
+                    <Gift size={12} /> {prizes[i]}
+                  </span>
                 )}
               </span>
             </span>

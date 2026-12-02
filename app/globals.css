@@ -2042,6 +2042,104 @@ button.match:hover {
   color: var(--text);
   font-weight: 700;
 }
+/* Prizes per place */
+.prize-table {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prize-table h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+}
+.prize-table ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.prize-table li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.prize-table li + li {
+  border-top: 1px solid var(--line);
+}
+.prize-table .lb-rank {
+  flex: none;
+  margin: 0;
+  background: var(--surface-3);
+}
+.prize-amount {
+  margin-left: auto;
+  color: var(--star);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.prize-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--star);
+}
+
+/* CWL sign-ups: war days */
+.day-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.day-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 7px 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+}
+.day-btn strong {
+  font-size: 1rem;
+}
+.day-btn.active {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.day-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.day-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.day-count strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.day-count .small {
+  font-size: 0.7rem;
+}
 .clan-badge {
   flex: none;
   width: 32px;

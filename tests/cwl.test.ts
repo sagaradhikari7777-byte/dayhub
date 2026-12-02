@@ -17,7 +17,8 @@ import {
   starLeader,
   warWinner,
 } from "../lib/cwl";
-import { emptyHub } from "../lib/storage";
+import { signUpDays } from "../lib/registration";
+import { emptyHub, newCwlEvent } from "../lib/storage";
 import { addPlayer, applyAdminAction } from "../lib/tournament";
 import { fakeCwl, OUR_TAG } from "./fixtures/cwl";
 
@@ -112,28 +113,59 @@ test("the star leader has the most stars", () => {
   assert.ok(rows.every((r) => r.stars <= leader.stars));
 });
 
-test("nobody signs up for CWL", () => {
+test("players sign up for CWL until the league starts", () => {
   const hub = emptyHub();
   applyAdminAction(hub, { type: "createCwlEvent", season: "2026-12" }, "a");
   const e = hub.events.at(-1)!;
+  assert.equal(e.registrationOpen, true);
+  assert.match(e.rules[0], /Sign up/);
+  const player = (tag: string) => ({
+    tag,
+    name: tag,
+    townHallLevel: 16,
+    clanName: null,
+    clanTag: null,
+    registeredAt: "",
+    source: "manual" as const,
+  });
+  addPlayer(e, { ...player("#P1"), days: [1, 3] }, false);
+  assert.deepEqual(e.players[0].days, [1, 3]);
+  // Once the season is in from the game, the lineup comes from there.
+  e.cwl!.snapshot = snapshot();
+  assert.throws(() => addPlayer(e, player("#P2"), true), /CWL has started/);
+});
+
+test("the season found by the sync takes no sign-ups", () => {
+  const e = newCwlEvent("2026-12");
   assert.equal(e.registrationOpen, false);
-  assert.throws(
-    () =>
-      addPlayer(
-        e,
-        {
-          tag: "#P1",
-          name: "P",
-          townHallLevel: 16,
-          clanName: null,
-          clanTag: null,
-          registeredAt: "",
-          source: "manual",
-        },
-        true,
-      ),
-    /No sign-up/,
+  assert.match(e.rules[0], /No sign-up/);
+});
+
+test("sign-up days are kept sorted, and every day as all week", () => {
+  assert.deepEqual(signUpDays([5, 1, 5]), [1, 5]);
+  assert.equal(signUpDays([1, 2, 3, 4, 5, 6, 7]), undefined);
+  assert.equal(signUpDays(undefined), undefined);
+});
+
+test("events keep a prize for each place and a sponsor", () => {
+  const hub = emptyHub();
+  applyAdminAction(hub, { type: "createCwlEvent", season: "2026-12" }, "a");
+  const id = hub.events.at(-1)!.id;
+  applyAdminAction(
+    hub,
+    {
+      type: "settings",
+      eventId: id,
+      prize: "2500rs prize pool",
+      prizes: ["1000rs", "600rs", "400rs", "250rs", "250rs"],
+      sponsor: "Pain",
+    },
+    "a",
   );
+  const e = hub.events.at(-1)!;
+  assert.deepEqual(e.prizes, ["1000rs", "600rs", "400rs", "250rs", "250rs"]);
+  assert.equal(e.sponsor, "Pain");
+  assert.equal(e.prize, "2500rs prize pool");
 });
 
 test("admins can create a CWL event ahead of the season", () => {

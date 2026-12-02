@@ -92,6 +92,8 @@ export const adminAction = z.discriminatedUnion("type", [
       .nullable()
       .optional(),
     prize: z.string().trim().max(80).optional(),
+    prizes: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
+    sponsor: z.string().trim().max(40).optional(),
     rules: z.array(z.string().trim().min(1).max(300)).max(30).optional(),
     format: z.union([z.literal(1), z.literal(3), z.literal(5)]).optional(),
     registrationOpen: z.boolean().optional(),
@@ -119,9 +121,9 @@ export const adminAction = z.discriminatedUnion("type", [
 export type AdminAction = z.infer<typeof adminAction>;
 
 export function addPlayer(t: Tournament, player: Player, byAdmin: boolean) {
-  if (t.kind === "cwl")
+  if (t.kind === "cwl" && t.cwl?.snapshot)
     throw new ActionError(
-      "No sign-up needed for CWL. The lineup comes from the game.",
+      "CWL has started, so sign-ups are closed. The lineup comes from the game.",
     );
   if (!byAdmin && !t.registrationOpen)
     throw new ActionError("Registration is closed");
@@ -186,7 +188,7 @@ export function applyAdminAction(
         hub.events.some((e) => e.cwl && sameSeason(e.cwl.season, action.season))
       )
         throw new ActionError("That CWL season already has an event");
-      hub.events.push(newCwlEvent(action.season));
+      hub.events.push(newCwlEvent(action.season, true));
       return hub;
     case "deleteEvent":
       findEvent(hub, action.eventId);
@@ -239,6 +241,8 @@ function applyEventAction(
       if (action.description !== undefined) t.description = action.description;
       if (action.startsAt !== undefined) t.startsAt = action.startsAt;
       if (action.prize !== undefined) t.prize = action.prize;
+      if (action.prizes !== undefined) t.prizes = action.prizes;
+      if (action.sponsor !== undefined) t.sponsor = action.sponsor;
       if (action.rules !== undefined) t.rules = action.rules;
       if (action.registrationOpen !== undefined)
         t.registrationOpen = action.registrationOpen;

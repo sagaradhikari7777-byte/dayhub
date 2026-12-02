@@ -12,6 +12,8 @@ export type Player = {
   verified?: boolean;
   // Total hero levels and equipped equipment levels when they registered.
   strength?: Strength;
+  // CWL sign-ups: the war days (1-7) they can play. Missing means every day.
+  days?: number[];
 };
 
 // One attack each way. Stars, then destruction, then time decides the game.
@@ -52,6 +54,10 @@ export type Tournament = {
   // ISO date (yyyy-mm-dd) or null when not scheduled yet.
   startsAt: string | null;
   prize: string;
+  // What each place wins, first place first, e.g. ["1000rs", "600rs"].
+  prizes?: string[];
+  // Who is paying for the prizes.
+  sponsor?: string;
   format: Format;
   registrationOpen: boolean;
   maxPlayers: number;
