@@ -19,16 +19,7 @@ export const registration = z.object({
   // Only used when the Clash of Clans API isn't configured.
   name: z.string().trim().min(1).max(30).optional(),
   townHallLevel: z.number().int().min(1).max(30).nullable().optional(),
-  // CWL sign-ups: the war days they can play.
-  days: z.array(z.number().int().min(1).max(7)).min(1).max(7).optional(),
 });
-
-// The days kept for a CWL sign-up: sorted, once each. Every day is stored as
-// "missing" (available all week).
-export function signUpDays(days: number[] | undefined) {
-  const set = [...new Set(days ?? [])].sort((a, b) => a - b);
-  return set.length && set.length < 7 ? set : undefined;
-}
 
 // With the API configured, names and town hall levels always come from the
 // game, so nobody can register under a made-up name.

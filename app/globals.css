@@ -2088,58 +2088,6 @@ button.match:hover {
   color: var(--star);
 }
 
-/* CWL sign-ups: war days */
-.day-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.day-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-.day-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 7px 0;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-strong);
-  background: var(--bg);
-  color: var(--muted);
-  cursor: pointer;
-  font: inherit;
-}
-.day-btn strong {
-  font-size: 1rem;
-}
-.day-btn.active {
-  border-color: transparent;
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.day-counts {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.day-count {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-}
-.day-count strong {
-  font-size: 1.15rem;
-  font-variant-numeric: tabular-nums;
-}
-.day-count .small {
-  font-size: 0.7rem;
-}
 .clan-badge {
   flex: none;
   width: 32px;

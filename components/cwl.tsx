@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  BadgeCheck,
   Clock,
   Crown,
   Gift,
@@ -9,7 +8,6 @@ import {
   ScrollText,
   Shield,
   Swords,
-  Trash2,
 } from "lucide-react";
 import { useMemo } from "react";
 import {
@@ -23,7 +21,7 @@ import {
   type CwlSnapshot,
   type CwlWar,
 } from "@/lib/cwl";
-import type { Player, Tournament } from "@/lib/types";
+import type { Tournament } from "@/lib/types";
 import { formatTime } from "./api";
 import { TownHall } from "./register";
 
@@ -33,38 +31,24 @@ export function CwlView({
   event,
   clanTag,
   tab,
-  isAdmin,
-  remove,
 }: {
   event: Tournament;
   clanTag: string;
   tab: CwlTab;
-  isAdmin: boolean;
-  remove: (tag: string) => void;
 }) {
   const snapshot = event.cwl?.snapshot ?? null;
   if (tab === "rules") return <EventRules rules={event.rules} />;
   if (!snapshot)
-    return tab === "players" ? (
-      <SignUps event={event} isAdmin={isAdmin} remove={remove} />
-    ) : (
+    return (
       <div className="stack">
         <section className="panel notice">
           <h2>Waiting for CWL to start</h2>
           <p className="muted">
-            {event.registrationOpen
-              ? "Sign up with your account and the war days you can play. The lineup is picked from the sign-ups. "
-              : "No sign-up needed. "}
-            When the season starts, the star race, league table, every war and
-            every attack appear here automatically.
+            No sign-up needed. When the season starts, the star race, league
+            table, every war and every attack appear here automatically.
           </p>
         </section>
         <Prizes event={event} />
-        {event.players.length > 0 && (
-          <a className="link small" href={`#event/${event.id}/players`}>
-            See who has signed up ({event.players.length}) →
-          </a>
-        )}
       </div>
     );
   if (tab === "rounds") return <Rounds snapshot={snapshot} clanTag={clanTag} />;
@@ -140,90 +124,6 @@ function Prizes({
         Places follow the star race{event.sponsor ? "" : "."}
         {event.sponsor ? `. Sponsored by ${event.sponsor}.` : ""}
       </span>
-    </section>
-  );
-}
-
-const DAYS = [1, 2, 3, 4, 5, 6, 7];
-
-function daysText(p: Player) {
-  if (!p.days) return "All 7 days";
-  return `Day ${p.days.join(", ")}`;
-}
-
-// Who signed up for a season that hasn't started, with the days they can play.
-function SignUps({
-  event,
-  isAdmin,
-  remove,
-}: {
-  event: Tournament;
-  isAdmin: boolean;
-  remove: (tag: string) => void;
-}) {
-  const players = event.players;
-  // How many can play each war day: helps whoever picks the lineup.
-  const perDay = DAYS.map(
-    (d) => players.filter((p) => !p.days || p.days.includes(d)).length,
-  );
-  return (
-    <section className="stack">
-      <h2 className="display">Signed up</h2>
-      {players.length > 0 && (
-        <div className="panel day-counts">
-          <span className="muted small">Available each war day</span>
-          <div className="day-grid">
-            {perDay.map((n, i) => (
-              <div key={i} className="day-count">
-                <strong>{n}</strong>
-                <span className="muted small">Day {i + 1}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="panel">
-        {!players.length ? (
-          <p className="muted">
-            {event.registrationOpen
-              ? "Nobody has signed up yet."
-              : "Sign-ups aren't open for this season."}
-          </p>
-        ) : (
-          <ol className="list">
-            {players.map((p) => (
-              <li key={p.tag} className="row">
-                <TownHall level={p.townHallLevel} />
-                <div className="row-main">
-                  <strong>
-                    {p.name}
-                    {p.verified && (
-                      <span className="verified" title="Owner verified">
-                        <BadgeCheck size={15} />
-                      </span>
-                    )}
-                  </strong>
-                  <span className="muted small">
-                    {daysText(p)} · {p.tag}
-                  </span>
-                </div>
-                {isAdmin && (
-                  <button
-                    className="icon-btn"
-                    aria-label={`Remove ${p.name}`}
-                    onClick={() => {
-                      if (confirm(`Remove ${p.name} from the sign-ups?`))
-                        remove(p.tag);
-                    }}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
     </section>
   );
 }

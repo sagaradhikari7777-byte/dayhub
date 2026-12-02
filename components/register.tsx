@@ -49,8 +49,7 @@ function blockedReason(e: Tournament, p: Pending | null) {
 function eligibleEvents(hub: Hub, isAdmin: boolean) {
   return upcomingEvents(hub).filter(
     (e) =>
-      // A CWL season takes sign-ups only until the league starts.
-      !e.cwl?.snapshot &&
+      e.kind !== "cwl" &&
       !e.bracket &&
       (e.registrationOpen || isAdmin) &&
       e.players.length < e.maxPlayers,
@@ -145,7 +144,7 @@ export function Register({
         preferred={focus?.id ?? null}
         close={() => setPending(null)}
         needsToken={needsToken}
-        submit={async (event, token, days) => {
+        submit={async (event, token) => {
           try {
             const result = await request<
               PublicState & { player: { name: string } }
@@ -154,7 +153,6 @@ export function Register({
                 ...pending!.body,
                 eventId: event.id,
                 ...(token ? { token } : {}),
-                ...(event.kind === "cwl" ? { days } : {}),
               },
             });
             setState(result);
@@ -184,17 +182,11 @@ function EventChooser({
   events: Tournament[];
   preferred: string | null;
   close: () => void;
-  submit: (
-    event: Tournament,
-    token: string,
-    days: number[],
-  ) => Promise<boolean>;
+  submit: (event: Tournament, token: string) => Promise<boolean>;
   needsToken: boolean;
 }) {
   const [choice, setChoice] = useState<string | null>(null);
   const [token, setToken] = useState("");
-  // CWL: the war days they can play. Every day to start with.
-  const [days, setDays] = useState<number[]>(ALL_DAYS);
   const [busy, setBusy] = useState(false);
   const joined = (e: Tournament) =>
     Boolean(pending && e.players.some((p) => p.tag === pending.tag));
@@ -265,17 +257,12 @@ function EventChooser({
                         </span>
                       )}
                       <span>
-                        <Users size={13} />{" "}
-                        {e.kind === "cwl"
-                          ? `${e.players.length} signed up`
-                          : `${e.players.length}/${e.maxPlayers}`}
+                        <Users size={13} /> {e.players.length}/{e.maxPlayers}
                       </span>
                       <span>
-                        {e.kind === "cwl"
-                          ? "Clan War League"
-                          : e.kind === "teams"
-                            ? `Team league · TH${e.teams?.minTownHall}+`
-                            : `Best of ${e.format}`}
+                        {e.kind === "teams"
+                          ? `Team league · TH${e.teams?.minTownHall}+`
+                          : `Best of ${e.format}`}
                       </span>
                     </span>
                     {blocked && !done && (
@@ -287,37 +274,6 @@ function EventChooser({
               );
             })}
           </div>
-          {selected?.kind === "cwl" && (
-            <div className="day-picker">
-              <strong>Which war days can you play?</strong>
-              <div className="day-grid">
-                {ALL_DAYS.map((d) => {
-                  const on = days.includes(d);
-                  return (
-                    <button
-                      key={d}
-                      type="button"
-                      aria-pressed={on}
-                      className={`day-btn${on ? " active" : ""}`}
-                      onClick={() =>
-                        setDays(on ? days.filter((x) => x !== d) : [...days, d])
-                      }
-                    >
-                      <span className="small">Day</span>
-                      <strong>{d}</strong>
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="muted small">
-                {days.length === 7
-                  ? "Available all 7 days. Tap a day to remove it."
-                  : days.length
-                    ? `${days.length} of 7 days. CWL has one war a day for 7 days.`
-                    : "Pick at least one day."}
-              </span>
-            </div>
-          )}
           {needsToken && available.length > 0 && (
             <div className="verify">
               <div className="verify-head">
@@ -351,25 +307,15 @@ function EventChooser({
           )}
           <button
             className="btn primary lg"
-            disabled={
-              !selected ||
-              busy ||
-              (needsToken && !token.trim()) ||
-              (selected.kind === "cwl" && !days.length)
-            }
+            disabled={!selected || busy || (needsToken && !token.trim())}
             onClick={async () => {
               if (!selected) return;
               setBusy(true);
-              const ok = await submit(
-                selected,
-                token.trim(),
-                [...days].sort((a, b) => a - b),
-              );
+              const ok = await submit(selected, token.trim());
               setBusy(false);
               if (ok) {
                 setChoice(null);
                 setToken("");
-                setDays(ALL_DAYS);
               }
             }}
           >
@@ -386,8 +332,6 @@ function EventChooser({
     </Dialog.Root>
   );
 }
-
-const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 
 type Show = "all" | "registered" | "open";
 

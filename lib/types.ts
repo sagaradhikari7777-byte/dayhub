@@ -12,8 +12,6 @@ export type Player = {
   verified?: boolean;
   // Total hero levels and equipped equipment levels when they registered.
   strength?: Strength;
-  // CWL sign-ups: the war days (1-7) they can play. Missing means every day.
-  days?: number[];
 };
 
 // One attack each way. Stars, then destruction, then time decides the game.

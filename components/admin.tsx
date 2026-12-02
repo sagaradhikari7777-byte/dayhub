@@ -288,9 +288,8 @@ function NewEvent({
       ) : (
         <label className="field">
           <span>
-            CWL season. Created early, players can sign up with the days they
-            can play until CWL starts. Then everything fills in from the game.
-            (Without this, the season appears by itself once CWL starts.)
+            CWL season. No sign-up needed: this is created automatically when
+            CWL starts. Create it early only to set the prize and rules.
           </span>
           <input
             className="input"
@@ -512,7 +511,7 @@ function EventSettings({
           )}
         </div>
       )}
-      {(t.kind !== "cwl" || !t.cwl?.snapshot) && (
+      {t.kind !== "cwl" && (
         <label className="toggle">
           <input
             type="checkbox"
@@ -523,11 +522,7 @@ function EventSettings({
             }
           />
           <span className="toggle-track" aria-hidden />
-          <span>
-            {t.kind === "cwl"
-              ? "Sign-ups open to players (until CWL starts)"
-              : "Registration open to players"}
-          </span>
+          <span>Registration open to players</span>
         </label>
       )}
     </section>
