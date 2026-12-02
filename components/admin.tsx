@@ -511,12 +511,21 @@ function EventSettings({
           )}
         </div>
       )}
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={Boolean(t.ended)}
+          onChange={(e) => admin({ type: "settings", ended: e.target.checked })}
+        />
+        <span className="toggle-track" aria-hidden />
+        <span>This event is over (moves it to Past events)</span>
+      </label>
       {t.kind !== "cwl" && (
         <label className="toggle">
           <input
             type="checkbox"
             checked={t.registrationOpen}
-            disabled={Boolean(t.bracket || t.teams?.draw)}
+            disabled={Boolean(t.bracket || t.teams?.draw || t.ended)}
             onChange={(e) =>
               admin({ type: "settings", registrationOpen: e.target.checked })
             }

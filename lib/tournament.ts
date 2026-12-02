@@ -94,6 +94,7 @@ export const adminAction = z.discriminatedUnion("type", [
     prize: z.string().trim().max(80).optional(),
     prizes: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
     sponsor: z.string().trim().max(40).optional(),
+    ended: z.boolean().optional(),
     rules: z.array(z.string().trim().min(1).max(300)).max(30).optional(),
     format: z.union([z.literal(1), z.literal(3), z.literal(5)]).optional(),
     registrationOpen: z.boolean().optional(),
@@ -243,6 +244,11 @@ function applyEventAction(
       if (action.prize !== undefined) t.prize = action.prize;
       if (action.prizes !== undefined) t.prizes = action.prizes;
       if (action.sponsor !== undefined) t.sponsor = action.sponsor;
+      if (action.ended !== undefined) {
+        t.ended = action.ended;
+        // An event that's over takes no more sign-ups.
+        if (action.ended) t.registrationOpen = false;
+      }
       if (action.rules !== undefined) t.rules = action.rules;
       if (action.registrationOpen !== undefined)
         t.registrationOpen = action.registrationOpen;

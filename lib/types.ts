@@ -56,6 +56,9 @@ export type Tournament = {
   prizes?: string[];
   // Who is paying for the prizes.
   sponsor?: string;
+  // Set by an admin to close the event and list it under past events,
+  // whether or not it was played to the end.
+  ended?: boolean;
   format: Format;
   registrationOpen: boolean;
   maxPlayers: number;

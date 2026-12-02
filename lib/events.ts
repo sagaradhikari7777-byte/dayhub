@@ -6,6 +6,7 @@ import type { Hub, Tournament } from "./types";
 export type EventStatus = "open" | "closed" | "live" | "finished";
 
 export function eventStatus(event: Tournament): EventStatus {
+  if (event.ended) return "finished";
   if (event.kind === "cwl" && event.cwl?.snapshot)
     return seasonFinal(event.cwl.snapshot) ? "finished" : "live";
   if (event.kind === "teams" && event.teams?.draw)

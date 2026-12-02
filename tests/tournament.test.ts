@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { eventStatus, pastEvents, upcomingEvents } from "../lib/events";
 import { emptyHub, migrateLegacy, newEvent } from "../lib/storage";
 import {
   ActionError,
@@ -185,4 +186,19 @@ test("results keep the battle mode, normal by default", () => {
   );
   assert.equal(hub.events[0].results.r0m0.mode, "normal");
   assert.equal(hub.events[0].results.r0m1.mode, "hard");
+});
+
+test("admins can end an event so it moves to past events", () => {
+  const hub = emptyHub();
+  applyAdminAction(hub, { type: "createTeamsEvent", name: "League" }, "a");
+  const id = hub.events.at(-1)!.id;
+  assert.equal(eventStatus(hub.events.at(-1)!), "open");
+  applyAdminAction(hub, { type: "settings", eventId: id, ended: true }, "a");
+  const e = hub.events.at(-1)!;
+  assert.equal(e.registrationOpen, false);
+  assert.equal(eventStatus(e), "finished");
+  assert.ok(pastEvents(hub).some((x) => x.id === id));
+  assert.ok(!upcomingEvents(hub).some((x) => x.id === id));
+  applyAdminAction(hub, { type: "settings", eventId: id, ended: false }, "a");
+  assert.equal(eventStatus(hub.events.at(-1)!), "closed");
 });

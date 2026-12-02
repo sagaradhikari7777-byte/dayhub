@@ -126,6 +126,8 @@ export function EventCard({
         <div className="event-winner">
           <Crown size={16} /> {winnerName}
         </div>
+      ) : event.ended ? (
+        <span className="muted small">This event is over.</span>
       ) : (
         <div className="meter" aria-hidden>
           <span style={{ width: `${fill}%` }} />
